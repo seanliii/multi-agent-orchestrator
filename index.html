@@ -542,15 +542,42 @@ async function orchestrate() {
     renderWorkflow(decomposition, task);
     setTimeout(() => animateExecution(), 800);
   } catch (err) {
-    errorMsg.textContent = '❌ ' + err.message;
-    errorMsg.classList.add('show');
-    container.innerHTML = `<div class="workflow-placeholder" id="placeholder">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
-        <line x1="12" y1="8" x2="5" y2="16"/><line x1="12" y1="8" x2="19" y2="16"/>
-      </svg>
-      <p>Failed to decompose. Try again or switch model.</p>
-    </div>`;
+    const isNetworkError = err.message === 'Failed to fetch' || err.message.includes('NetworkError') || err.message.includes('fetch');
+    if (isNetworkError) {
+      errorMsg.textContent = '⚠️ 网络受限：无法直接访问 AI API（沙箱代理限制）。已切换 Demo 模式展示示例结果。';
+      errorMsg.classList.add('show');
+      // 展示静态 Demo 结果
+      const demoData = {
+        root: {
+          title: 'Orchestrator 🧠',
+          icon: '🧠',
+          description: '任务拆解编排中心',
+          agents: [
+            { title: '研究 Agent', icon: '🔍', description: '市场调研与竞品分析', agents: [
+              { title: '数据采集', icon: '📊', description: '抓取公开数据', agents: [] },
+              { title: '分析总结', icon: '📝', description: '生成洞察报告', agents: [] }
+            ]},
+            { title: '执行 Agent', icon: '⚙️', description: '任务执行与部署', agents: [
+              { title: '代码生成', icon: '💻', description: '自动生成代码', agents: [] },
+              { title: '测试验证', icon: '✅', description: '质量保障', agents: [] }
+            ]},
+            { title: '监控 Agent', icon: '📡', description: '运行时监控与告警', agents: [] }
+          ]
+        }
+      };
+      renderWorkflow(demoData, task + ' (Demo)');
+      setTimeout(() => animateExecution(), 800);
+    } else {
+      errorMsg.textContent = '❌ ' + err.message;
+      errorMsg.classList.add('show');
+      container.innerHTML = `<div class="workflow-placeholder" id="placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+          <line x1="12" y1="8" x2="5" y2="16"/><line x1="12" y1="8" x2="19" y2="16"/>
+        </svg>
+        <p>Failed to decompose. Try again or switch model.</p>
+      </div>`;
+    }
     statusDot.classList.remove('active');
     statusText.textContent = 'Error occurred';
   }
