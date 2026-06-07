@@ -552,16 +552,16 @@ async function orchestrate() {
           title: 'Orchestrator 🧠',
           icon: '🧠',
           description: '任务拆解编排中心',
-          agents: [
-            { title: '研究 Agent', icon: '🔍', description: '市场调研与竞品分析', agents: [
-              { title: '数据采集', icon: '📊', description: '抓取公开数据', agents: [] },
-              { title: '分析总结', icon: '📝', description: '生成洞察报告', agents: [] }
+          children: [
+            { title: '研究 Agent', icon: '🔍', description: '市场调研与竞品分析', children: [
+              { title: '数据采集', icon: '📊', description: '抓取公开数据', children: [] },
+              { title: '分析总结', icon: '📝', description: '生成洞察报告', children: [] }
             ]},
-            { title: '执行 Agent', icon: '⚙️', description: '任务执行与部署', agents: [
-              { title: '代码生成', icon: '💻', description: '自动生成代码', agents: [] },
-              { title: '测试验证', icon: '✅', description: '质量保障', agents: [] }
+            { title: '执行 Agent', icon: '⚙️', description: '任务执行与部署', children: [
+              { title: '代码生成', icon: '💻', description: '自动生成代码', children: [] },
+              { title: '测试验证', icon: '✅', description: '质量保障', children: [] }
             ]},
-            { title: '监控 Agent', icon: '📡', description: '运行时监控与告警', agents: [] }
+            { title: '监控 Agent', icon: '📡', description: '运行时监控与告警', children: [] }
           ]
         }
       };
