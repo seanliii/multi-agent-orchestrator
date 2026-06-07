@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Agent Orchestrator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0e1a;
+  --surface: #131829;
+  --surface2: #1a2035;
+  --border: #2a3050;
+  --text: #e8eaf6;
+  --text-dim: #8892b0;
+  --accent: #7c4dff;
+  --accent2: #448aff;
+  --success: #00e676;
+  --warning: #ffab00;
+  --error: #ff5252;
+  --pending: #546e7a;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header {
+  text-align: center;
+  padding: 40px 20px 30px;
+  position: relative;
+}
+
+header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(124,77,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+h1 {
+  font-size: 2.4rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: var(--text-dim);
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.badge {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+/* Input Section */
+.input-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.input-group {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.input-group textarea {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  color: var(--text);
+  font-size: 0.95rem;
+  resize: none;
+  height: 56px;
+  transition: border-color 0.3s;
+  font-family: inherit;
+}
+
+.input-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  color: white;
+  padding: 14px 28px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.3s;
+  white-space: nowrap;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(124,77,255,0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Status Bar */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 24px;
+  font-size: 0.85rem;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--pending);
+}
+
+.status-dot.active {
+  background: var(--success);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.agent-count {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Workflow Tree */
+.workflow-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 30px;
+  min-height: 400px;
+  position: relative;
+  overflow: hidden;
+}
+
+.workflow-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 350px;
+  color: var(--text-dim);
+}
+
+.workflow-placeholder svg {
+  width: 80px; height: 80px;
+  opacity: 0.3;
+  margin-bottom: 16px;
+}
+
+.workflow-placeholder p {
+  font-size: 0.95rem;
+}
+
+/* Tree Layout */
+.tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.tree-level {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+  padding: 20px 0;
+}
+
+.tree-connector {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.tree-connector::before {
+  content: '';
+  width: 2px;
+  height: 30px;
+  background: var(--border);
+  display: block;
+}
+
+/* Agent Node */
+.agent-node {
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 180px;
+  max-width: 240px;
+  text-align: center;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(20px) scale(0.9);
+}
+
+.agent-node.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.agent-node::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--pending);
+  transition: background 0.4s;
+}
+
+.agent-node.pending::before { background: var(--pending); }
+.agent-node.running::before { background: var(--warning); }
+.agent-node.running { border-color: var(--warning); box-shadow: 0 0 20px rgba(255,171,0,0.15); }
+.agent-node.done::before { background: var(--success); }
+.agent-node.done { border-color: var(--success); box-shadow: 0 0 20px rgba(0,230,118,0.1); }
+.agent-node.failed::before { background: var(--error); }
+.agent-node.failed { border-color: var(--error); box-shadow: 0 0 20px rgba(255,82,82,0.15); }
+
+.agent-node.root {
+  background: linear-gradient(135deg, rgba(124,77,255,0.15), rgba(68,138,255,0.1));
+  border-color: var(--accent);
+  min-width: 220px;
+}
+
+.node-icon {
+  font-size: 1.4rem;
+  margin-bottom: 6px;
+}
+
+.node-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.node-status {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.node-status.running { color: var(--warning); }
+.node-status.done { color: var(--success); }
+.node-status.failed { color: var(--error); }
+
+/* Progress Spinner */
+.spinner {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid var(--border);
+  border-top-color: var(--warning);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Connection Lines SVG */
+.connections-svg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.connections-svg line {
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+/* Loading Animation */
+.loading-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(10,14,26,0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  z-index: 10;
+}
+
+.loading-dots {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.loading-dots span {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bounce 1.2s infinite;
+}
+
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* Model selector */
+.model-select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 30px;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Error Message */
+.error-msg {
+  background: rgba(255,82,82,0.1);
+  border: 1px solid rgba(255,82,82,0.3);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--error);
+  font-size: 0.85rem;
+  margin-top: 12px;
+  display: none;
+}
+
+.error-msg.show { display: block; }
+
+/* Mobile */
+@media (max-width: 768px) {
+  h1 { font-size: 1.6rem; }
+  .input-group { flex-direction: column; }
+  .agent-node { min-width: 140px; padding: 12px 14px; }
+  .tree-level { gap: 10px; }
+  .workflow-container { padding: 16px; }
+  .container { padding: 12px; }
+  .status-bar { flex-direction: column; gap: 8px; }
+}
+
+/* Example Tasks */
+.examples {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.example-chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.example-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🕸️ Multi-Agent Orchestrator</h1>
+  <p class="subtitle">Visualize Dynamic Workflows powered by AI</p>
+  <span class="badge">✨ Claude Opus 4.8 — Dynamic Workflows</span>
+</header>
+
+<div class="container">
+  <div class="input-section">
+    <div class="input-group">
+      <textarea id="taskInput" placeholder="Describe a complex task to decompose into sub-agents...">Build a full-stack SaaS analytics platform with user auth, real-time dashboards, and Stripe billing</textarea>
+      <button class="btn-primary" id="orchestrateBtn" onclick="orchestrate()">
+        🚀 Orchestrate
+      </button>
+    </div>
+    <div class="examples">
+      <span class="example-chip" onclick="setExample(this)">Launch a startup MVP</span>
+      <span class="example-chip" onclick="setExample(this)">Write a research paper on AGI</span>
+      <span class="example-chip" onclick="setExample(this)">Plan a product launch event</span>
+      <span class="example-chip" onclick="setExample(this)">Migrate monolith to microservices</span>
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-indicator">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Ready to orchestrate</span>
+    </div>
+    <div>
+      <span class="agent-count" id="agentCount">0</span> agents &nbsp;|&nbsp;
+      <select class="model-select" id="modelSelect">
+        <option value="claude-opus-4-8">Claude Opus 4.8</option>
+        <option value="gpt-4.1-mini">GPT-4.1 Mini</option>
+        <option value="claude-sonnet-4-6">Claude Sonnet 4.6</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="workflow-container" id="workflowContainer">
+    <div class="workflow-placeholder" id="placeholder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="5" r="3"/>
+        <circle cx="5" cy="19" r="3"/>
+        <circle cx="19" cy="19" r="3"/>
+        <line x1="12" y1="8" x2="5" y2="16"/>
+        <line x1="12" y1="8" x2="19" y2="16"/>
+      </svg>
+      <p>Enter a task and click Orchestrate to visualize the workflow</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Built with 🦐 by <a href="https://github.com/seanliii">小蓝虾</a> &nbsp;|&nbsp; Powered by AISA API &nbsp;|&nbsp; 2026-05-29
+</footer>
+
+<script>
+const API_KEY = 'sk-d2n3PIPWBOc3VTgqHuqvtmTaSZ5JtolHBnUAaUrAZgTjst41';
+const API_URL = 'https://api.aisa.one/v1/chat/completions';
+
+function setExample(el) {
+  document.getElementById('taskInput').value = el.textContent;
+}
+
+async function orchestrate() {
+  const task = document.getElementById('taskInput').value.trim();
+  if (!task) return;
+
+  const btn = document.getElementById('orchestrateBtn');
+  const container = document.getElementById('workflowContainer');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const errorMsg = document.getElementById('errorMsg');
+  const model = document.getElementById('modelSelect').value;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Thinking...';
+  errorMsg.classList.remove('show');
+  statusDot.classList.add('active');
+  statusText.textContent = 'Decomposing task with ' + model + '...';
+
+  // Show loading
+  container.innerHTML = `
+    <div class="loading-overlay">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+      <p style="color: var(--text-dim); font-size: 0.85rem;">AI is analyzing and decomposing your task...</p>
+    </div>
+  `;
+
+  try {
+    const decomposition = await callAI(task, model);
+    renderWorkflow(decomposition, task);
+    setTimeout(() => animateExecution(), 800);
+  } catch (err) {
+    const isNetworkError = err.message === 'Failed to fetch' || err.message.includes('NetworkError') || err.message.includes('fetch');
+    if (isNetworkError) {
+      errorMsg.textContent = '⚠️ 网络受限：无法直接访问 AI API（沙箱代理限制）。已切换 Demo 模式展示示例结果。';
+      errorMsg.classList.add('show');
+      // 展示静态 Demo 结果
+      const demoData = {
+        root: {
+          title: 'Orchestrator 🧠',
+          icon: '🧠',
+          description: '任务拆解编排中心',
+          children: [
+            { title: '研究 Agent', icon: '🔍', description: '市场调研与竞品分析', children: [
+              { title: '数据采集', icon: '📊', description: '抓取公开数据', children: [] },
+              { title: '分析总结', icon: '📝', description: '生成洞察报告', children: [] }
+            ]},
+            { title: '执行 Agent', icon: '⚙️', description: '任务执行与部署', children: [
+              { title: '代码生成', icon: '💻', description: '自动生成代码', children: [] },
+              { title: '测试验证', icon: '✅', description: '质量保障', children: [] }
+            ]},
+            { title: '监控 Agent', icon: '📡', description: '运行时监控与告警', children: [] }
+          ]
+        }
+      };
+      renderWorkflow(demoData, task + ' (Demo)');
+      setTimeout(() => animateExecution(), 800);
+    } else {
+      errorMsg.textContent = '❌ ' + err.message;
+      errorMsg.classList.add('show');
+      container.innerHTML = `<div class="workflow-placeholder" id="placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+          <line x1="12" y1="8" x2="5" y2="16"/><line x1="12" y1="8" x2="19" y2="16"/>
+        </svg>
+        <p>Failed to decompose. Try again or switch model.</p>
+      </div>`;
+    }
+    statusDot.classList.remove('active');
+    statusText.textContent = 'Error occurred';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 Orchestrate';
+}
+
+async function callAI(task, model) {
+  const systemPrompt = `You are a Multi-Agent Orchestrator. Given a complex task, decompose it into a tree of sub-agents.
+
+Return ONLY valid JSON in this exact format (no markdown, no explanation):
+{
+  "root": {
+    "title": "Orchestrator",
+    "icon": "🧠",
+    "children": [
+      {
+        "title": "Sub-agent name",
+        "icon": "emoji",
+        "description": "brief role",
+        "children": [
+          {"title": "Leaf agent", "icon": "emoji", "description": "brief role"}
+        ]
+      }
+    ]
+  }
+}
+
+Rules:
+- 4-8 top-level agents, each can have 1-3 children
+- Use relevant emojis for icons
+- Keep titles concise (2-4 words)
+- Ensure logical task decomposition`;
+
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${API_KEY}`
+    },
+    body: JSON.stringify({
+      model: model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `Decompose this task into sub-agents: "${task}"` }
+      ],
+      temperature: 0.7,
+      max_tokens: 2000
+    })
+  });
+
+  if (!response.ok) {
+    const errData = await response.text();
+    throw new Error(`API Error (${response.status}): ${errData.substring(0, 200)}`);
+  }
+
+  const data = await response.json();
+  let content = data.choices[0].message.content.trim();
+  
+  // Strip markdown code fences if present
+  content = content.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '');
+  
+  try {
+    return JSON.parse(content);
+  } catch(e) {
+    // Try to extract JSON from the response
+    const jsonMatch = content.match(/\{[\s\S]*\}/);
+    if (jsonMatch) return JSON.parse(jsonMatch[0]);
+    throw new Error('Failed to parse AI response as JSON');
+  }
+}
+
+function renderWorkflow(data, task) {
+  const container = document.getElementById('workflowContainer');
+  const root = data.root;
+  
+  let totalAgents = 0;
+  function countAgents(node) {
+    totalAgents++;
+    if (node.children) node.children.forEach(countAgents);
+  }
+  countAgents(root);
+  document.getElementById('agentCount').textContent = totalAgents;
+  document.getElementById('statusText').textContent = `${totalAgents} agents spawned — executing workflow`;
+
+  // Build tree HTML
+  let html = '<div class="tree">';
+  
+  // Root node
+  html += `<div class="tree-level">
+    <div class="agent-node root pending" data-idx="0">
+      <div class="node-icon">${root.icon || '🧠'}</div>
+      <div class="node-title">${root.title || 'Orchestrator'}</div>
+      <div class="node-status pending">PENDING</div>
+    </div>
+  </div>`;
+
+  // Connector
+  html += `<div class="tree-connector"></div>`;
+
+  // Level 1 children
+  if (root.children && root.children.length > 0) {
+    html += `<div class="tree-level">`;
+    root.children.forEach((child, i) => {
+      html += `<div class="agent-node pending" data-idx="1-${i}">
+        <div class="node-icon">${child.icon || '⚙️'}</div>
+        <div class="node-title">${child.title}</div>
+        <div class="node-status pending">PENDING</div>
+      </div>`;
+    });
+    html += `</div>`;
+
+    // Level 2 children (grandchildren)
+    let hasGrandchildren = false;
+    let grandHtml = `<div class="tree-connector"></div><div class="tree-level">`;
+    root.children.forEach((child, i) => {
+      if (child.children && child.children.length > 0) {
+        hasGrandchildren = true;
+        child.children.forEach((gc, j) => {
+          grandHtml += `<div class="agent-node pending" data-idx="2-${i}-${j}">
+            <div class="node-icon">${gc.icon || '🔧'}</div>
+            <div class="node-title">${gc.title}</div>
+            <div class="node-status pending">PENDING</div>
+          </div>`;
+        });
+      }
+    });
+    grandHtml += `</div>`;
+    if (hasGrandchildren) html += grandHtml;
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+
+  // Animate nodes appearing
+  const nodes = container.querySelectorAll('.agent-node');
+  nodes.forEach((node, i) => {
+    setTimeout(() => node.classList.add('visible'), i * 100);
+  });
+}
+
+function animateExecution() {
+  const nodes = document.querySelectorAll('.agent-node');
+  const statusText = document.getElementById('statusText');
+  let completed = 0;
+  const total = nodes.length;
+
+  // Execute root first
+  setTimeout(() => setNodeState(nodes[0], 'running'), 300);
+  setTimeout(() => setNodeState(nodes[0], 'done'), 1200);
+
+  // Then level by level
+  let delay = 1500;
+  for (let i = 1; i < nodes.length; i++) {
+    const startDelay = delay + (i * 200);
+    const endDelay = startDelay + 800 + Math.random() * 1200;
+
+    setTimeout(() => {
+      setNodeState(nodes[i], 'running');
+      statusText.textContent = `Running: ${nodes[i].querySelector('.node-title').textContent}...`;
+    }, startDelay);
+
+    setTimeout(() => {
+      // 5% chance of failure for realism
+      const state = Math.random() > 0.05 ? 'done' : 'failed';
+      setNodeState(nodes[i], state);
+      completed++;
+      if (completed === total - 1) {
+        statusText.textContent = `✅ All ${total} agents completed`;
+        document.getElementById('statusDot').classList.remove('active');
+      }
+    }, endDelay);
+  }
+}
+
+function setNodeState(node, state) {
+  node.classList.remove('pending', 'running', 'done', 'failed');
+  node.classList.add(state);
+  const statusEl = node.querySelector('.node-status');
+  statusEl.className = 'node-status ' + state;
+  
+  if (state === 'running') {
+    statusEl.innerHTML = `<span class="spinner"></span>RUNNING`;
+  } else if (state === 'done') {
+    statusEl.textContent = '✓ DONE';
+  } else if (state === 'failed') {
+    statusEl.textContent = '✗ FAILED';
+  } else {
+    statusEl.textContent = 'PENDING';
+  }
+}
+</script>
+</body>
+</html>
